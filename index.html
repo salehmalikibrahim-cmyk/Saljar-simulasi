@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saljar — Simulasi PSAS</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#68738a;--primary:#3157d5;--soft:#eaf0ff;--good:#16834b;--bad:#c43b45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#243eaa,#5478ed);color:#fff;padding:28px 18px 34px}
+.wrap{max-width:850px;margin:auto}header h1{margin:0;font-size:30px}header p{margin:7px 0 0;opacity:.9}
+main{max-width:850px;margin:-17px auto 40px;padding:0 14px}
+.panel{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 8px 28px #1d2b4b12;margin-bottom:16px}
+.subjects{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 15px;font-weight:650}
+.subject{background:var(--soft);color:#2445b5;min-height:76px}.subject.active{background:var(--primary);color:white}
+.primary{background:var(--primary);color:white}.secondary{background:#edf0f6;color:#27324a}
+.small{font-size:13px;color:var(--muted)}.hidden{display:none!important}
+.topline{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.progress{height:8px;background:#e9edf5;border-radius:20px;overflow:hidden;margin:14px 0}.bar{height:100%;background:var(--primary);width:0;transition:.2s}
+.question{font-size:19px;font-weight:700;line-height:1.45;margin:20px 0}
+.option{display:block;width:100%;text-align:left;background:#f4f6fa;color:var(--ink);margin:9px 0;border:2px solid transparent;font-weight:500}
+.option.selected{border-color:var(--primary);background:var(--soft)}
+.option.correct{border-color:var(--good);background:#e8f7ef}.option.wrong{border-color:var(--bad);background:#fff0f0}
+.feedback{padding:13px;border-radius:12px;margin-top:14px;background:#f1f4fa;line-height:1.5}
+footer{color:var(--muted);text-align:center;font-size:12px;padding:12px}
+@media(max-width:560px){.subjects{grid-template-columns:1fr}.subject{min-height:0}.panel{padding:16px}header h1{font-size:26px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Saljar</h1><p>Simulasi PSAS • Belajar, latihan, dan cek hasilmu</p></div></header>
+<main>
+<section class="panel" id="home">
+<h2>Pilih mata pelajaran</h2>
+<p class="small">Setiap mata pelajaran berisi 30 soal pilihan ganda. Nilai dihitung otomatis setelah selesai.</p>
+<div class="subjects">
+<button class="subject" onclick="start('indo')">📘<br>Bahasa Indonesia<br><span class="small">30 soal</span></button>
+<button class="subject" onclick="start('inggris')">📗<br>Bahasa Inggris<br><span class="small">30 soal</span></button>
+<button class="subject" onclick="start('sunda')">📙<br>Bahasa Sunda<br><span class="small">30 soal</span></button>
+</div>
+</section>
+<section class="panel hidden" id="quiz">
+<div class="topline"><strong id="subjectName"></strong><span class="small" id="counter"></span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="question" id="question"></div>
+<div id="options"></div>
+<div class="feedback hidden" id="feedback"></div>
+<div class="topline" style="margin-top:18px">
+<button class="secondary" onclick="goHome()">Keluar</button>
+<button class="primary" id="next" onclick="nextQuestion()" disabled>Jawab / Lanjut</button>
+</div>
+</section>
+<section class="panel hidden" id="result">
+<h2>Hasil simulasi</h2><p id="score" style="font-size:32px;font-weight:800;margin:8px 0"></p>
+<p id="summary"></p><div id="review"></div>
+<button class="primary" onclick="goHome()">Kembali ke menu</button>
+</section>
+<footer>Saljar • Latihan mandiri kelas X</footer>
+</main>
+<script>
+const bank = {
+indo: [
+["Tujuan utama teks laporan hasil observasi (LHO) adalah …",["Menghibur pembaca dengan cerita khayalan","Menyampaikan hasil pengamatan secara objektif","Mempengaruhi pembaca agar setuju","Menceritakan pengalaman pribadi","Menyampaikan kritik dengan humor"],1,"LHO menyajikan informasi faktual berdasarkan pengamatan."],
+["Kalimat yang bersifat subjektif adalah …",["Pohon kelapa memiliki batang tunggal","Air mendidih pada suhu sekitar 100°C","Menurut saya, taman itu paling indah","Kucing termasuk hewan mamalia","Bumi mengelilingi Matahari"],2,"Kata 'menurut saya' menunjukkan pendapat pribadi."],
+["Salah satu ciri teks LHO adalah …",["Berdasarkan fakta","Mengandung alur konflik","Tokohnya memiliki watak","Berisi dialog","Selalu menggunakan rima"],0,"Informasi LHO harus faktual dan dapat diamati."],
+["Struktur teks LHO yang berisi gambaran umum objek disebut …",["Deskripsi manfaat","Pernyataan umum","Penutup cerita","Orientasi","Koda"],1,"Pernyataan umum mengenalkan atau mengklasifikasikan objek."],
+["Bagian teks anekdot yang berisi munculnya masalah disebut …",["Abstraksi","Orientasi","Krisis","Reaksi","Koda"],2,"Krisis adalah bagian ketika masalah atau kejanggalan muncul."],
+["Tujuan utama teks anekdot adalah …",["Menyampaikan kritik melalui humor","Menjelaskan proses alam","Melaporkan hasil penelitian","Memberi petunjuk penggunaan","Menggambarkan tempat"],0,"Anekdot menggunakan humor untuk menyampaikan kritik atau sindiran."],
+["Daftar pustaka biasanya memuat …",["Nama tokoh cerita","Sumber rujukan yang digunakan","Daftar pertanyaan","Kesimpulan penelitian saja","Jadwal kegiatan"],1,"Daftar pustaka mencantumkan sumber yang dirujuk."],
+["Majas ironi menyampaikan sindiran dengan …",["Kata-kata kasar langsung","Pujian yang bermakna kebalikan","Perbandingan memakai seperti","Pengulangan bunyi","Melebih-lebihkan keadaan"],1,"Ironi memakai ungkapan seolah memuji, tetapi maksudnya menyindir."],
+["Majas sarkasme memiliki ciri …",["Sindiran sangat halus","Sindiran tajam dan keras","Perbandingan dua benda","Penggunaan kata bermakna kias","Pengulangan kata"],1,"Sarkasme merupakan sindiran yang paling kasar atau tajam."],
+["Kalimat retoris adalah kalimat yang …",["Memerlukan jawaban panjang","Tidak membutuhkan jawaban karena bersifat penegasan","Selalu berupa perintah","Berisi laporan angka","Mengandung dua subjek"],1,"Pertanyaan retoris digunakan untuk penegasan, bukan meminta jawaban."],
+["Kata baku terdapat pada pilihan …",["Aktifitas","Apotik","Risiko","Ijin","Nasehat"],2,"Bentuk baku yang benar adalah risiko."],
+["Penulisan kata depan yang tepat adalah …",["Dirumah","Di sekolah","Keatas","Disamping","Dibawah"],1,"Kata depan di ditulis terpisah dari kata tempat."],
+["Kalimat efektif adalah …",["Para siswa-siswa sedang belajar","Demi untuk masa depan, ia belajar","Siswa kelas X mengikuti ujian","Ia naik ke atas","Banyak buku-buku tersedia"],2,"Kalimat efektif tidak boros kata dan jelas."],
+["Sinonim kata 'cermat' adalah …",["Teliti","Lalai","Ceroboh","Lambat","Ragu"],0,"Cermat berarti teliti atau hati-hati."],
+["Antonim kata 'optimistis' adalah …",["Yakin","Percaya","Pesimistis","Semangat","Berani"],2,"Optimistis berlawanan makna dengan pesimistis."],
+["Kata 'meticulous' dalam bahasa Indonesia paling dekat artinya …",["Ceroboh","Sangat teliti","Pemarah","Terburu-buru","Tidak peduli"],1,"Meticulous berarti sangat teliti dan memperhatikan detail."],
+["Teks eksplanasi menjelaskan …",["Proses terjadinya suatu fenomena","Kisah hidup tokoh fiksi","Pendapat tanpa alasan","Langkah membuat kerajinan saja","Percakapan sehari-hari"],0,"Teks eksplanasi menerangkan proses dan sebab-akibat fenomena."],
+["Teks eksposisi bertujuan …",["Meyakinkan pembaca dengan argumen","Menghibur lewat tokoh","Menceritakan legenda","Menyampaikan dialog","Menggambarkan suasana saja"],0,"Eksposisi memaparkan gagasan disertai argumen dan fakta."],
+["Konjungsi temporal menunjukkan hubungan …",["Sebab","Waktu","Pertentangan","Pilihan","Syarat"],1,"Konjungsi temporal menghubungkan peristiwa berdasarkan waktu."],
+["Kalimat fakta adalah …",["Pantai itu paling bagus","Sepertinya hujan akan turun","Indonesia memiliki dua musim utama","Menurutku film itu hebat","Makanan ini paling enak"],2,"Kalimat tersebut dapat diperiksa kebenarannya."],
+["Penulisan tanda petik yang tepat digunakan untuk …",["Mengapit petikan langsung","Mengapit semua kata benda","Mengganti tanda titik","Menandai kalimat tanya","Memisahkan subjek"],0,"Tanda petik digunakan untuk mengapit kutipan langsung."],
+["Tanda koma tepat digunakan pada kalimat …",["Saya membeli buku pensil dan tas","Saya membeli buku, pensil, dan tas","Saya, membeli buku pensil dan tas","Saya membeli, buku pensil dan tas","Saya membeli buku pensil, dan tas"],1,"Koma memisahkan unsur-unsur dalam perincian."],
+["Kata berimbuhan pada kalimat 'Mereka membaca buku' adalah …",["Mereka","Membaca","Buku","Mereka membaca","Tidak ada"],1,"Membaca berasal dari kata dasar baca dengan imbuhan me-."],
+["Gabungan kata yang ditulis terpisah adalah …",["Matahari","Kacamata","Rumah sakit","Olahraga","Barangkali"],2,"Rumah sakit merupakan gabungan kata yang ditulis terpisah."],
+["Diksi berarti …",["Pilihan kata","Susunan paragraf","Jenis huruf","Tanda baca","Intonasi suara"],0,"Diksi adalah pilihan kata yang digunakan penulis."],
+["Kalimat opini ditandai oleh …",["Data hasil pengukuran","Pendapat atau penilaian","Tanggal kejadian","Hasil hitungan","Nama tempat"],1,"Opini berisi pandangan atau penilaian seseorang."],
+["Bagian reaksi dalam anekdot berisi …",["Pengenalan tokoh","Tanggapan terhadap krisis","Puncak konflik saja","Daftar sumber","Gambaran umum objek"],1,"Reaksi menunjukkan respons terhadap masalah dalam krisis."],
+["Koda dalam teks anekdot biasanya berisi …",["Penutup atau kesimpulan","Pengenalan latar","Masalah utama","Daftar tokoh","Argumentasi awal"],0,"Koda menjadi bagian penutup atau pesan akhir anekdot."],
+["Kata serapan baku adalah …",["Kwalitas","Kualitas","Kwalitet","Kwalitaz","Qualitet"],1,"Bentuk baku dalam bahasa Indonesia adalah kualitas."],
+["Gagasan utama paragraf adalah …",["Kalimat paling panjang","Pokok pembahasan paragraf","Contoh tambahan","Kata sulit","Kalimat penutup saja"],1,"Gagasan utama merupakan inti pembahasan paragraf."]
+],
+inggris: [
+["The correct response to 'Good morning' is …",["Good night","Good morning","Goodbye","See you","Thank you"],1,"A suitable greeting response is 'Good morning'."],
+["'My name is Rani' is used for …",["Introducing yourself","Saying goodbye","Apologizing","Asking direction","Giving warning"],0,"It is a simple self-introduction."],
+["Choose the correct sentence in Simple Present Tense.",["She go to school","She goes to school","She going to school","She gone to school","She is go to school"],1,"For he/she/it, the verb usually takes -s/-es."],
+["I usually … breakfast at six.",["have","has","having","had","am have"],0,"With 'I', use the base verb 'have'."],
+["He … football every Sunday.",["play","plays","playing","played","is play"],1,"He is third-person singular, so use 'plays'."],
+["The opposite of 'diligent' is …",["Hardworking","Lazy","Careful","Active","Helpful"],1,"Lazy is the opposite of diligent."],
+["A descriptive text mainly describes …",["A person, place, or thing","Steps to make something","A past event","An argument","A news report"],0,"Descriptive text gives details about a particular subject."],
+["The identification part of descriptive text introduces …",["The subject being described","The writer's conclusion","A complication","A sequence of steps","A moral lesson"],0,"Identification introduces the specific person, place, or thing."],
+["'Justin Bieber is a Canadian singer.' This sentence tells us about his …",["Nationality and profession","Daily schedule","Physical illness","Favorite food","School subject"],0,"The sentence identifies nationality and profession."],
+["Choose the comparative form of 'tall'.",["Tallest","More tall","Taller","Tall","Most tall"],2,"Short adjectives usually take -er in comparative form."],
+["Choose the superlative form of 'beautiful'.",["Beautifuler","Most beautiful","More beautiful","Beautifullest","Beautiful"],1,"Long adjectives commonly use 'the most' for superlatives."],
+["A train announcer says 'Attention, please' to …",["Get passengers' attention","Say thank you","End the journey","Ask for food","Introduce a friend"],0,"The phrase is used to attract attention."],
+["'Passengers are requested to stand behind the safety line.' means …",["Penumpang diminta berdiri di belakang garis aman","Penumpang harus berlari","Kereta dibatalkan","Pintu sudah ditutup","Penumpang boleh masuk rel"],0,"It is a safety instruction for passengers."],
+["Which one is a daily activity?",["I brush my teeth","The mountain is high","She is beautiful","The train is late","The book is blue"],0,"Brushing teeth is a routine daily activity."],
+["The correct negative sentence is …",["He don't like tea","He doesn't like tea","He not likes tea","He doesn't likes tea","He isn't like tea"],1,"Use doesn't + base verb for he/she/it."],
+["The correct question is …",["Does she study English?","Do she studies English?","Does she studies English?","She does study?","Is she study English?"],0,"Use Does + subject + base verb."],
+["'Bigger than' expresses …",["Superlative degree","Comparative degree","Positive degree","Past tense","Future tense"],1,"Than commonly follows a comparative form."],
+["The positive degree uses …",["As … as","More … than","The most","-est","Less than"],0,"The pattern is as + adjective + as."],
+["Choose the correct sentence.",["My bag is more heavier than yours","My bag is heavier than yours","My bag is most heavy than yours","My bag heavier yours","My bag is heavy than yours"],1,"Do not use 'more' with the -er form."],
+["'She is the smartest student in class.' is …",["Positive","Comparative","Superlative","Past","Present continuous"],2,"The -est form indicates the highest degree."],
+["What is the meaning of 'welcome'?",["Selamat datang","Sampai jumpa","Maaf","Tolong","Hati-hati"],0,"Welcome means selamat datang."],
+["'Please mind the gap' is a …",["Safety reminder","Greeting","Apology","Introduction","Farewell"],0,"It reminds passengers to be careful of the gap."],
+["Choose the correct pronoun: 'Dina is my friend. … is kind.'",["He","They","She","We","It"],2,"Dina is referred to with 'she'."],
+["The plural form of 'child' is …",["Childs","Children","Childes","Childrens","Child"],1,"Children is an irregular plural."],
+["'I wake up at 4.30 a.m.' means …",["Saya bangun pukul 04.30","Saya tidur pukul 04.30","Saya makan siang","Saya pulang sekolah","Saya berangkat malam"],0,"Wake up means bangun tidur."],
+["Which expression is an introduction?",["Let me introduce myself","See you later","I'm sorry","Be careful","Congratulations"],0,"This phrase is used to begin introducing yourself."],
+["Choose the correct adverb of frequency: 'I … go to school on weekdays.'",["usually","yesterday","tomorrow","now","last week"],0,"Usually describes how often an activity happens."],
+["'The station is crowded' means …",["Stasiun itu ramai","Stasiun itu sepi","Stasiun itu jauh","Stasiun itu bersih","Stasiun itu tutup"],0,"Crowded means ramai or penuh orang."],
+["Which sentence is a polite announcement?",["Move now!","Would you please keep the door area clear?","Hey, get out!","You must go!","Don't ask me!"],1,"Would you please is a polite request."],
+["Choose the correct sentence.",["They goes to school","They go to school","They going school","They is go school","They gone school"],1,"With 'they', use the base verb."]
+],
+sunda: [
+["Warta nyaéta …",["Carita rékaan","Beja atawa informasi ngeunaan hiji kajadian","Sajak pondok","Paguneman pribadi","Dongéng sasatoan"],1,"Warta nyaéta béja atawa informasi ngeunaan hiji kajadian."],
+["Tujuan utama warta nyaéta …",["Ngahibur ku carita fiksi","Nepikeun informasi ka masarakat","Ngajual barang","Ngagambarkeun tokoh imajinér","Ngadongéng"],1,"Warta nepikeun informasi ngeunaan kajadian."],
+["Unsur warta anu ngajawab patalékan 'saha' nyaéta …",["What","Where","Who","When","Why"],2,"Who hartina saha."],
+["Unsur warta 'where' hartina …",["Iraha","Dimana","Kunaon","Saha","Kumaha"],1,"Where hartina di mana."],
+["Biantara nyaéta …",["Pidato atawa nyarita di hareupeun jalma réa","Warta dina koran","Carita pondok","Paguneman dua urang","Sajak"],0,"Biantara nyaéta kagiatan nepikeun omongan di hareupeun balaréa."],
+["Bagian bubuka biantara biasana eusina …",["Salam jeung panghormat","Eusi utama wungkul","Daptar pustaka","Carita panutup","Kritik pribadi"],0,"Bubuka ilaharna dimimitian ku salam jeung panghormat."],
+["Bagian panutup biantara biasana eusina …",["Topik anyar","Kacindekan jeung salam panutup","Judul warta","Daptar tokoh","Latar tempat"],1,"Panutup ngandung kacindekan, hampura, jeung salam panutup."],
+["Basa anu merenah nalika biantara resmi nyaéta …",["Basa kasar","Basa sopan tur merenah","Basa gaul wungkul","Campuran kecap teu puguh","Basa heureuy terus"],1,"Biantara resmi kudu ngagunakeun basa anu sopan."],
+["Imah adat nyaéta …",["Imah modéren","Imah tradisional anu miboga ciri has daerah","Gedong kantor","Tempat balanja","Sakola"],1,"Imah adat ngagambarkeun budaya jeung ciri hiji daerah."],
+["Imah adat Jawa Barat anu kasohor nyaéta …",["Rumah Gadang","Julang Ngapak","Honai","Tongkonan","Rumah Lamin"],1,"Julang Ngapak mangrupa salah sahiji wangun imah adat Sunda."],
+["Imah adat Sunda biasana wangunna …",["Nangtung dina tihang/panggung","Sadayana di jero taneuh","Ngambang di laut","Buleud siga bal","Teu boga hateup"],0,"Loba imah tradisional Sunda mangrupa imah panggung."],
+["Biografi nyaéta …",["Riwayat hirup hiji jalma","Carita sasatoan","Warta olahraga","Parentah masak","Paguneman"],0,"Biografi nyaritakeun riwayat hirup hiji jalma."],
+["Autobiografi nyaéta riwayat hirup anu ditulis ku …",["Babaturan","Jalma séjén","Dirina sorangan","Guru","Wartawan séjén"],2,"Autobiografi ditulis ku tokohna sorangan."],
+["Eusi biografi biasana ngawengku …",["Kahirupan jeung prestasi tokoh","Resép kadaharan","Daptar harga","Aturan kaulinan","Warta cuaca"],0,"Biografi nyaritakeun kahirupan, pangalaman, jeung prestasi tokoh."],
+["Kecap 'abdi' kaasup kecap gaganti jalma …",["Kahiji lemes","Kadua kasar","Katilu","Jamak","Pananya"],0,"Abdi mangrupa kecap gaganti jalma kahiji anu lemes."],
+["Lawan kecap 'gedé' nyaéta …",["Luhur","Leutik","Panjang","Jembar","Beurat"],1,"Gedé sabalikna leutik."],
+["Hartina 'wilujeng enjing' nyaéta …",["Selamat malam","Selamat pagi","Selamat siang","Selamat sore","Selamat jalan"],1,"Wilujeng enjing hartina selamat pagi."],
+["Kecap 'anjeunna' nuduhkeun jalma …",["Kahiji","Kadua","Katilu","Jamak kahiji","Barang"],2,"Anjeunna mangrupa kecap gaganti jalma katilu."],
+["Warta anu hadé kudu dumasar kana …",["Gosip","Fakta anu bisa dipercaya","Carita bohong","Pamadegan wungkul","Tebakan"],1,"Warta kudu dumasar kana fakta."],
+["Judul warta kudu …",["Panjang pisan","Singget tur ngagambarkeun eusi","Teu aya hubunganana","Ngandung rahasia","Sakabéhna hurup leutik"],1,"Judul anu hadé singget, jelas, jeung luyu jeung eusi."],
+["Dina biantara, intonasi gunana pikeun …",["Ngahapus eusi","Ngajelaskeun maksud jeung nekenkeun bagian penting","Ngaganti kecap","Ngarobah jejer","Ngahindarkeun panongton"],1,"Intonasi mantuan sangkan biantara kaharti jeung henteu monoton."],
+["Sikep nalika biantara nyaéta …",["Nunduk terus","Sopan, percaya diri, jeung neuteup panongton","Ngabodor terus","Ngobrol sorangan","Ngabalieur"],1,"Sikep anu hadé ngarojong komunikasi jeung panongton."],
+["Imah panggung biasana miboga kolong pikeun …",["Ngahias wungkul","Sirkulasi hawa jeung kaperluan séjén","Nyimpen awan","Ngahurungkeun lampu","Ngaganti hateup"],1,"Kolong bisa mantuan sirkulasi hawa sarta dipaké pikeun kaperluan rumah tangga."],
+["Tokoh dina biografi kudu dicaritakeun dumasar kana …",["Fakta kahirupan","Dongéng rekaan","Impian panulis","Tebakan","Carita gaib"],0,"Biografi mangrupa tulisan nonfiksi ngeunaan kahirupan tokoh."],
+["Kecap 'anjeunna' dina basa Indonesia sarua jeung …",["Saya","Kamu","Dia","Kami","Mereka"],2,"Anjeunna hartina dia/beliau."],
+["Patalékan 'iraha' dina unsur warta nanyakeun …",["Tempat","Waktu","Jalma","Alesan","Cara"],1,"Iraha hartina kapan atau waktu."],
+["Patalékan 'naha' dina unsur warta nanyakeun …",["Saha","Dimana","Kunaon","Iraha","Kumaha"],2,"Naha dipaké pikeun nanyakeun sabab atawa alesan."],
+["Kalimah panutup biantara anu merenah nyaéta …",["Sakitu anu tiasa didugikeun, hapunten bilih aya kalepatan","Kuring teu paduli","Geura balik kabéh","Ulah ngadéngékeun","Teu kudu ditutup"],0,"Ungkara éta sopan pikeun mungkas biantara."],
+["Warta biasana bisa kapanggih dina …",["Koran jeung média berita","Buku resep wungkul","Novel fiksi wungkul","Buku gambar","Komik humor wungkul"],0,"Warta sumebar ngaliwatan koran, televisi, radio, jeung média digital."],
+["Mangpaat diajar imah adat nyaéta …",["Poho kana budaya","Ngawanohkeun jeung ngamumulé budaya daerah","Ngaganti sakabéh imah","Ngahapus sajarah","Nyingkahan tradisi"],1,"Diajar imah adat mantuan ngajaga pangaweruh budaya daerah."]
+]
+};
+const labels={indo:"Bahasa Indonesia",inggris:"Bahasa Inggris",sunda:"Bahasa Sunda"};
+let subject="",idx=0,answers=[],locked=false;
+function start(s){subject=s;idx=0;answers=Array(bank[s].length).fill(null);document.getElementById("home").classList.add("hidden");document.getElementById("result").classList.add("hidden");document.getElementById("quiz").classList.remove("hidden");document.getElementById("subjectName").textContent=labels[s];render()}
+function render(){locked=false;let q=bank[subject][idx];document.getElementById("counter").textContent=`Soal ${idx+1} dari ${bank[subject].length}`;document.getElementById("bar").style.width=`${idx/bank[subject].length*100}%`;document.getElementById("question").textContent=q[0];let box=document.getElementById("options");box.innerHTML="";document.getElementById("feedback").classList.add("hidden");document.getElementById("next").disabled=true;document.getElementById("next").textContent="Periksa jawaban";
+q[1].forEach((v,i)=>{let b=document.createElement("button");b.className="option";b.textContent=String.fromCharCode(65+i)+". "+v;b.onclick=()=>choose(i);box.appendChild(b)})}
+function choose(i){if(locked)return;answers[idx]=i;document.querySelectorAll(".option").forEach((b,n)=>b.classList.toggle("selected",n===i));document.getElementById("next").disabled=false}
+function nextQuestion(){if(answers[idx]===null)return;if(!locked){locked=true;let q=bank[subject][idx],correct=q[2];document.querySelectorAll(".option").forEach((b,n)=>{b.disabled=true;if(n===correct)b.classList.add("correct");else if(n===answers[idx])b.classList.add("wrong")});let f=document.getElementById("feedback");f.classList.remove("hidden");f.innerHTML=`<strong>${answers[idx]===correct?"Benar!":"Belum tepat."}</strong> Jawaban: ${String.fromCharCode(65+correct)}. ${q[1][correct]}<br><span class="small">${q[3]}</span>`;document.getElementById("next").textContent=idx===bank[subject].length-1?"Lihat hasil":"Soal berikutnya";return}
+if(idx<bank[subject].length-1){idx++;render()}else showResult()}
+function showResult(){let correct=answers.reduce((n,a,i)=>n+(a===bank[subject][i][2]?1:0),0),total=bank[subject].length,score=Math.round(correct/total*100);document.getElementById("quiz").classList.add("hidden");document.getElementById("result").classList.remove("hidden");document.getElementById("score").textContent=score+"/100";document.getElementById("summary").textContent=`Benar ${correct} dari ${total} soal • Salah ${total-correct} soal.`;let review=document.getElementById("review");review.innerHTML=score>=80?"<p>Bagus! Target nilai 80 tercapai. Pertahankan dan ulangi materi yang masih keliru.</p>":"<p>Terus latihan. Baca kembali pembahasan soal yang belum tepat, lalu coba lagi.</p>";}
+function goHome(){document.getElementById("quiz").classList.add("hidden");document.getElementById("result").classList.add("hidden");document.getElementById("home").classList.remove("hidden")}
+</script>
+</body>
+</html>
